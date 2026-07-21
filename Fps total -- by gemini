@@ -1,189 +1,277 @@
---!strict
-
---// SERVICES
 local Players = game:GetService("Players")
-local Workspace = game:GetService("Workspace")
+local UIS = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+local Terrain = workspace:FindFirstChildOfClass("Terrain")
 
 local player = Players.LocalPlayer
-local camera = Workspace.CurrentCamera
+local gui = Instance.new("ScreenGui")
+gui.Name = "HubUltra"
+gui.ResetOnSpawn = false
+gui.Parent = player.PlayerGui
 
---// CONFIG
-local SETTINGS = {
-	GRID_SIZE = 200,
-	UPDATE_RATE = 0.1,
-	MAX_PER_FRAME = 120,
+-- Janela Principal
+local Frame = Instance.new("Frame")
+Frame.Parent = gui
+Frame.Size = UDim2.new(0, 480, 0, 360)
+Frame.Position = UDim2.new(0.5, -240, 0.5, -180)
+Frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+Frame.BorderSizePixel = 0
+Frame.ClipsDescendants = true
+Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 10)
 
-	DIST_NEAR = 100,
-	DIST_MID = 250,
-	DIST_FAR = 500,
-}
+-- Barra Superior
+local TopBar = Instance.new("Frame")
+TopBar.Parent = Frame
+TopBar.Size = UDim2.new(1, 0, 0, 35)
+TopBar.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+TopBar.BorderSizePixel = 0
 
---// TYPES
-type ModelData = {
-	model: Model,
-	parts: {BasePart},
-	primary: BasePart,
-	priority: number,
-	lastState: number
-}
+local Title = Instance.new("TextLabel")
+Title.Parent = TopBar
+Title.BackgroundTransparency = 1
+Title.Size = UDim2.new(1, -120, 1, 0)
+Title.Position = UDim2.new(0, 12, 0, 0)
+Title.Text = "⚡ Extreme FPS Booster Hub"
+Title.TextColor3 = Color3.fromRGB(0, 255, 170)
+Title.Font = Enum.Font.GothamBold
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.TextSize = 15
 
---// STATE
-local models: {ModelData} = {}
-local trackedModels: {[Model]: boolean} = {}
-local grid: {[string]: {ModelData}} = {}
-
---// PRIORITY
-local function getPriority(part: BasePart): number
-	local size = part.Size.Magnitude
-	if size > 20 then return 3 end
-	if size > 8 then return 2 end
-	return 1
+local function CreateButton(text, x, color)
+	local b = Instance.new("TextButton")
+	b.Parent = TopBar
+	b.Size = UDim2.new(0, 26, 0, 26)
+	b.Position = UDim2.new(1, x, 0.5, -13)
+	b.Text = text
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 14
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.BackgroundColor3 = color
+	b.BorderSizePixel = 0
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+	return b
 end
 
---// GRID
-local function gridKey(pos: Vector3): string
-	return math.floor(pos.X / SETTINGS.GRID_SIZE) .. "," .. math.floor(pos.Z / SETTINGS.GRID_SIZE)
-end
+local Min = CreateButton("—", -95, Color3.fromRGB(240, 180, 0))
+local Max = CreateButton("□", -65, Color3.fromRGB(0, 170, 255))
+local Close = CreateButton("✕", -35, Color3.fromRGB(220, 60, 60))
 
-local function addToGrid(data: ModelData)
-	local key = gridKey(data.primary.Position)
-	grid[key] = grid[key] or {}
-	table.insert(grid[key], data)
-end
+-- Conteúdo
+local Content = Instance.new("Frame")
+Content.Parent = Frame
+Content.Position = UDim2.new(0, 0, 0, 35)
+Content.Size = UDim2.new(1, 0, 1, -35)
+Content.BackgroundTransparency = 1
 
---// GET MODEL
-local function getModel(inst: Instance): Model?
-	if inst:IsA("Model") then return inst end
-	return inst:FindFirstAncestorOfClass("Model")
-end
+---------------------------------------------------------
+-- MÓDULOS DE OTIMIZAÇÃO EXTREMA
+---------------------------------------------------------
 
---// REGISTER
-local function register(obj: Instance)
-	if not obj:IsA("BasePart") then return end
+local function UltraOptimize(v)
+	-- 1. Partículas e Efeitos Visuais
+	if v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Beam") or v:IsA("Fire") or v:IsA("Smoke") or v:IsA("Sparkles") then
+		v.Enabled = false
+	
+	-- 2. Luzes locais (Lâmpadas do mapa)
+	elseif v:IsA("Light") then
+		v.Enabled = false
+		v.Shadows = false
 
-	local char = player.Character
-	if char and obj:IsDescendantOf(char) then return end
+	-- 3. Decals e Texturas 2D pesadas
+	elseif v:IsA("Decal") or v:IsA("Texture") then
+		v:Destroy() -- Deleta totalmente pra liberar memória de vídeo (VRAM)
 
-	local model = getModel(obj)
-	if not model or trackedModels[model] then return end
-
-	local parts = {}
-	for _, d in ipairs(model:GetDescendants()) do
-		if d:IsA("BasePart") then
-			table.insert(parts, d)
+	-- 4. Partes 3D e Blocos (Material Liso + Sem Sombras)
+	elseif v:IsA("BasePart") and not v:IsA("MeshPart") then
+		v.Material = Enum.Material.SmoothPlastic
+		v.CastShadow = false
+		v.Reflectance = 0
+		
+		-- Esconder vegetação/decorações locais
+		local name = v.Name:lower()
+		if name:find("tree") or name:find("leaf") or name:find("grass") or name:find("bush") or name:find("decor") then
+			v.LocalTransparencyModifier = 1
 		end
-	end
 
-	local primary = model.PrimaryPart or parts[1]
-	if not primary then return end
+	-- 5. Meshes/Modelos 3D Importados (Limpa texturas e meshes)
+	elseif v:IsA("MeshPart") then
+		v.Material = Enum.Material.SmoothPlastic
+		v.TextureID = ""
+		v.CastShadow = false
+		v.Reflectance = 0
 
-	local data: ModelData = {
-		model = model,
-		parts = parts,
-		primary = primary,
-		priority = getPriority(primary),
-		lastState = -1
-	}
-
-	trackedModels[model] = true
-	table.insert(models, data)
-	addToGrid(data)
-end
-
---// INITIAL LOAD
-for _, obj in ipairs(Workspace:GetDescendants()) do
-	register(obj)
-end
-
-Workspace.DescendantAdded:Connect(register)
-
---// APPLY STATE
-local function applyModelState(data: ModelData, state: number)
-	if data.lastState == state then return end
-	data.lastState = state
-
-	for _, part in ipairs(data.parts) do
-		if not part or not part.Parent then continue end
-
-		if state == 0 then
-			part.LocalTransparencyModifier = 0
-			part.CanCollide = true
-
-		elseif state == 1 then
-			part.LocalTransparencyModifier = 0.4
-			part.CanCollide = true
-
-		elseif state == 2 then
-			part.LocalTransparencyModifier = 0.85
-			part.CanCollide = false
-
-		else
-			part.LocalTransparencyModifier = 1
-			part.CanCollide = false
-		end
+	-- 6. Interfaces 3D / Anúncios / Telas no Mapa
+	elseif v:IsA("SurfaceGui") or v:IsA("BillboardGui") then
+		v.Enabled = false
 	end
 end
 
---// MAIN LOOP
-task.spawn(function()
-	while true do
-		task.wait(SETTINGS.UPDATE_RATE)
+local function ApplyGlobalLightingBoost()
+	-- Zera a iluminação do jogo
+	Lighting.GlobalShadows = false
+	Lighting.FogEnd = 9e9
+	Lighting.Brightness = 1
+	
+	-- Tenta alterar a tecnologia para 'Compatibility' (Mais leve)
+	pcall(function()
+		Lighting.Technology = Enum.Technology.Compatibility
+	end)
 
-		local camPos = camera.CFrame.Position
-		local baseX = math.floor(camPos.X / SETTINGS.GRID_SIZE)
-		local baseZ = math.floor(camPos.Z / SETTINGS.GRID_SIZE)
-
-		local checked = 0
-
-		for dx = -1, 1 do
-			for dz = -1, 1 do
-				local key = (baseX + dx) .. "," .. (baseZ + dz)
-				local cell = grid[key]
-				if not cell then continue end
-
-				for _, data in ipairs(cell) do
-					if checked >= SETTINGS.MAX_PER_FRAME then break end
-					checked += 1
-
-					local part = data.primary
-					if not part or not part.Parent then continue end
-
-					local dist = (part.Position - camPos).Magnitude
-
-					local near = SETTINGS.DIST_NEAR * (1 + data.priority * 0.2)
-					local mid  = SETTINGS.DIST_MID  * (1 + data.priority * 0.15)
-					local far  = SETTINGS.DIST_FAR  * (1 + data.priority * 0.1)
-
-					if dist <= near then
-						applyModelState(data, 0)
-					elseif dist <= mid then
-						applyModelState(data, 1)
-					elseif dist <= far then
-						applyModelState(data, 2)
-					else
-						applyModelState(data, 3)
-					end
-				end
-			end
+	-- Desativa pós-processamentos
+	for _, v in pairs(Lighting:GetChildren()) do
+		if v:IsA("PostEffect") or v:IsA("BlurEffect") or v:IsA("BloomEffect") or v:IsA("SunRaysEffect") or v:IsA("DepthOfFieldEffect") or v:IsA("ColorCorrectionEffect") then
+			v.Enabled = false
 		end
+	end
+
+	-- Otimiza o Terreno (Grama e Água)
+	if Terrain then
+		Terrain.WaterWaveSize = 0
+		Terrain.WaterWaveSpeed = 0
+		Terrain.WaterReflectance = 0
+		Terrain.WaterTransparency = 0
+		if sethiddenproperty then
+			pcall(function() sethiddenproperty(Terrain, "Decoration", false) end)
+		end
+	end
+end
+
+local function StartUltraBoost()
+	ApplyGlobalLightingBoost()
+
+	-- Varre o mapa inteiro
+	for _, v in pairs(workspace:GetDescendants()) do
+		UltraOptimize(v)
+	end
+
+	-- Aplica nos novos itens que aparecerem
+	workspace.DescendantAdded:Connect(function(v)
+		UltraOptimize(v)
+	end)
+	
+	-- Tenta liberar taxa de FPS
+	if setfpscap then
+		setfpscap(240)
+	end
+end
+
+---------------------------------------------------------
+-- INTERFACE / BOTÕES
+---------------------------------------------------------
+
+local StatusLabel = Instance.new("TextLabel")
+StatusLabel.Parent = Content
+StatusLabel.Size = UDim2.new(0.9, 0, 0, 30)
+StatusLabel.Position = UDim2.new(0.05, 0, 0.1, 0)
+StatusLabel.Text = "Status: Otimizações Desativadas"
+StatusLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+StatusLabel.Font = Enum.Font.Gotham
+StatusLabel.TextSize = 13
+StatusLabel.BackgroundTransparency = 1
+
+local BoostBtn = Instance.new("TextButton")
+BoostBtn.Parent = Content
+BoostBtn.Size = UDim2.new(0.8, 0, 0, 50)
+BoostBtn.Position = UDim2.new(0.1, 0, 0.3, 0)
+BoostBtn.Text = "🔥 ACTIVAR SUPER BOOST (MAX FPS)"
+BoostBtn.Font = Enum.Font.GothamBold
+BoostBtn.TextSize = 14
+BoostBtn.TextColor3 = Color3.new(1, 1, 1)
+BoostBtn.BackgroundColor3 = Color3.fromRGB(0, 170, 120)
+BoostBtn.BorderSizePixel = 0
+Instance.new("UICorner", BoostBtn).CornerRadius = UDim.new(0, 8)
+
+-- Botão secundário: Deletar Água/Mapa Desnecessário (Opcional)
+local ClearTexturesBtn = Instance.new("TextButton")
+ClearTexturesBtn.Parent = Content
+ClearTexturesBtn.Size = UDim2.new(0.8, 0, 0, 40)
+ClearTexturesBtn.Position = UDim2.new(0.1, 0, 0.55, 0)
+ClearTexturesBtn.Text = "🗑️ Modo Potato (Remove Céu e Texturas)"
+ClearTexturesBtn.Font = Enum.Font.GothamBold
+ClearTexturesBtn.TextSize = 13
+ClearTexturesBtn.TextColor3 = Color3.new(1, 1, 1)
+ClearTexturesBtn.BackgroundColor3 = Color3.fromRGB(150, 50, 50)
+ClearTexturesBtn.BorderSizePixel = 0
+Instance.new("UICorner", ClearTexturesBtn).CornerRadius = UDim.new(0, 8)
+
+BoostBtn.MouseButton1Click:Connect(function()
+	StartUltraBoost()
+	StatusLabel.Text = "Status: ⚡ EXTREME BOOST ATIVADO!"
+	StatusLabel.TextColor3 = Color3.fromRGB(0, 255, 150)
+	BoostBtn.Text = "✅ FPS Boost Funcionando"
+	BoostBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+	BoostBtn.Active = false
+end)
+
+ClearTexturesBtn.MouseButton1Click:Connect(function()
+	-- Deleta o céu (Skybox) para deixar fundo preto/cinza neutro
+	for _, v in pairs(Lighting:GetChildren()) do
+		if v:IsA("Sky") then v:Destroy() end
+	end
+	ClearTexturesBtn.Text = "✅ Céu e Texturas Removidos"
+	ClearTexturesBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+	ClearTexturesBtn.Active = false
+end)
+
+---------------------------------------------------------
+-- CONTROLES DA JANELA E DRAG (MANTIDOS)
+---------------------------------------------------------
+
+Close.MouseButton1Click:Connect(function() gui:Destroy() end)
+
+local defaultSize = UDim2.new(0, 480, 0, 360)
+local defaultPos = UDim2.new(0.5, -240, 0.5, -180)
+local minimized, maximized = false, false
+
+Min.MouseButton1Click:Connect(function()
+	minimized = not minimized
+	if minimized then
+		if maximized then maximized = false end
+		Content.Visible = false
+		Frame.Size = UDim2.new(Frame.Size.X.Scale, Frame.Size.X.Offset, 0, 35)
+	else
+		Content.Visible = true
+		Frame.Size = defaultSize
 	end
 end)
 
---// CLEANUP LOOP
-task.spawn(function()
-	while true do
-		task.wait(10)
-
-		for i = #models, 1, -1 do
-			local data = models[i]
-			if not data.model or not data.model.Parent then
-				trackedModels[data.model] = nil
-				table.remove(models, i)
-			end
-		end
-
-		collectgarbage("step", 300)
+Max.MouseButton1Click:Connect(function()
+	maximized = not maximized
+	if maximized then
+		if minimized then minimized = false Content.Visible = true end
+		Frame.Position = UDim2.new(0.05, 0, 0.05, 0)
+		Frame.Size = UDim2.new(0.9, 0, 0.9, 0)
+	else
+		Frame.Size = defaultSize
+		Frame.Position = defaultPos
 	end
 end)
 
-print("🚀 V12 OPTIMIZER (MODEL + GRID) ACTIVE")
+local dragging, dragStart, startPos
+
+TopBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = Frame.Position
+	end
+end)
+
+UIS.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = false
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local delta = input.Position - dragStart
+		Frame.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+		if not maximized then defaultPos = Frame.Position end
+	end
+end)
